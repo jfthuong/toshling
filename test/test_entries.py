@@ -1,6 +1,8 @@
-from ._base import ApiTestCase
-import toshling
 from itertools import islice
+
+import toshling
+
+from ._base import ApiTestCase
 
 
 class TestEntries(ApiTestCase):

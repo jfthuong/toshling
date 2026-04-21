@@ -1,6 +1,7 @@
 import unittest
-import toshling
 import pathlib
+
+import toshling
 
 
 class ApiTestCase(unittest.TestCase):
