@@ -1,5 +1,6 @@
 import json
 from datetime import datetime
+from typing import Any, Dict, List, Optional, Type, Union
 
 import requests
 from statham.schema.constants import NotPassed
@@ -7,6 +8,10 @@ from statham.schema.elements import Object
 from statham.schema.validation import format_checker
 
 from . import _endpoints as endpoints
+
+
+ArgType = Optional[Type[Object]]
+RetType = Optional[Type[Object]]
 
 
 @format_checker.register("date")
@@ -47,7 +52,7 @@ class Client:
         self.me = endpoints.Me(self)
         self.tags = endpoints.Tags(self)
     
-    def request(self, href, method, argument_type=None, return_type=None, **kwargs):
+    def request(self, href: str, method: str, argument_type: ArgType=None, return_type: RetType=None, **kwargs):
         # Prepare the request options (headers, data, parameters).
         options = self.__encode_request_options(method, argument_type, **kwargs)
 
@@ -60,7 +65,7 @@ class Client:
         # Parse the response.
         return self.__parse_response(response, return_type)
     
-    def iterate(self, href, argument_type=None, return_type=None, **kwargs):
+    def iterate(self, href: str, argument_type: ArgType=None, return_type: RetType=None, **kwargs):
         ''' Makes a GET request, and handles pagination in the response headers.
         '''
 
@@ -80,7 +85,7 @@ class Client:
                                         self.api_endpoint_base + url,
                                         auth=(self.api_key, ''),
                                         **options)
-        
+
             # Parse the response and yield the return value.
             yield self.__parse_response(response, return_type)
 
@@ -92,8 +97,8 @@ class Client:
             options['params'] = {}
     
     @staticmethod
-    def __encode_request_options(method, argument_type, **kwargs):
-        options = {}
+    def __encode_request_options(method: str, argument_type: ArgType, **kwargs):
+        options: Dict[str, Dict[str, Any]] = {}
 
         if argument_type:
             # Remap kwargs (which are modified to avoid Python reserved keywords) back into
@@ -115,21 +120,21 @@ class Client:
         return options
     
     @staticmethod
-    def __parse_response(response, return_type):
+    def __parse_response(response: requests.Response, return_type: RetType) -> Union[None, Object, List[Object], Dict[str, Object]]:
         if response.ok:
             # Attempt to construct the return type, handling lists, and some
             # dicts especially (Toshl decided that on some endpoints such as
             # the currencies list that they'd actually return a dict).
-            result = None
-            if return_type:
-                plain = response.json()
-                if isinstance(plain, list):
-                    return [return_type(p) for p in plain]
-                elif set(plain.keys()).issubset(set(p.source for p in return_type.properties.values())):
-                    return return_type(response.json())
-                elif isinstance(plain, dict):
-                    return {k: return_type(v) for k, v in plain.items()}
-                else:
-                    return plain
+            if return_type is None:
+                return None
+            plain = response.json()
+            if isinstance(plain, list):
+                return [return_type(p) for p in plain]
+            elif set(plain.keys()).issubset({p.source for p in return_type.properties.values()}):
+                return return_type(response.json())
+            elif isinstance(plain, dict):
+                return {k: return_type(v) for k, v in plain.items()}
+            else:
+                return plain
         else:
             response.raise_for_status()

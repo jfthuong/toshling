@@ -1,46 +1,54 @@
+from typing import TYPE_CHECKING
 from itertools import chain
-from .models import argument_types, return_types
 
+from .models import argument_types, return_types
+if TYPE_CHECKING:
+    from ._client import Client
 
 class Endpoint:
-    def __init__(self, client):
+    def __init__(self, client: Client):
         self.client = client
 
 
+class HREF:
+    """Constants for href in client requests."""
+    TAGS = "/tags"
+    TAGS_SUM = "/tags/sums"
+    TAGS_MERGE = "/tags/merge"
+    TAGS_ID = "/tags/{id}"
+
 class TagsSums(Endpoint):
     def list(self, **kwargs):
-        return self.client.request('/tags/sums', 'GET', argument_type=argument_types.TagsSumsListArgument, return_type=return_types.TagSum, **kwargs)
+        return self.client.request(HREF.TAGS_SUM, 'GET', argument_type=argument_types.TagsSumsListArgument, return_type=return_types.TagSum, **kwargs)
     
     def iterate(self, **kwargs):
-        return chain.from_iterable(self.client.iterate('/tags/sums', argument_type=argument_types.TagsSumsListArgument, return_type=return_types.TagSum, **kwargs))
-    
+        return chain.from_iterable(self.client.iterate(HREF.TAGS_SUM, argument_type=argument_types.TagsSumsListArgument, return_type=return_types.TagSum, **kwargs))
 
 class Tags(Endpoint):
-    def __init__(self, client):
+    def __init__(self, client: Client):
         super().__init__(client)
         self.sums = TagsSums(client)
-    
+
     def list(self, **kwargs):
-        return self.client.request('/tags', 'GET', argument_type=argument_types.TagsListArgument, return_type=return_types.Tag, **kwargs)
+        return self.client.request(HREF.TAGS, 'GET', argument_type=argument_types.TagsListArgument, return_type=return_types.Tag, **kwargs)
     
     def iterate(self, **kwargs):
-        return chain.from_iterable(self.client.iterate('/tags', argument_type=argument_types.TagsListArgument, return_type=return_types.Tag, **kwargs))
-    
+        return chain.from_iterable(self.client.iterate(HREF.TAGS, argument_type=argument_types.TagsListArgument, return_type=return_types.Tag, **kwargs))
+
     def create(self, **kwargs):
-        return self.client.request('/tags', 'POST', argument_type=argument_types.TagsCreateArgument, **kwargs)
+        return self.client.request(HREF.TAGS, 'POST', argument_type=argument_types.TagsCreateArgument, **kwargs)
     
     def merge(self, **kwargs):
-        return self.client.request('/tags/merge', 'POST', argument_type=argument_types.TagsMergeArgument, **kwargs)
+        return self.client.request(HREF.TAGS_MERGE, 'POST', argument_type=argument_types.TagsMergeArgument, **kwargs)
     
     def delete(self, **kwargs):
-        return self.client.request('/tags/{id}', 'DELETE', argument_type=argument_types.TagsDeleteArgument, **kwargs)
+        return self.client.request(HREF.TAGS_ID, 'DELETE', argument_type=argument_types.TagsDeleteArgument, **kwargs)
     
     def get(self, **kwargs):
-        return self.client.request('/tags/{id}', 'GET', argument_type=argument_types.TagsGetArgument, return_type=return_types.Tag, **kwargs)
+        return self.client.request(HREF.TAGS_ID, 'GET', argument_type=argument_types.TagsGetArgument, return_type=return_types.Tag, **kwargs)
     
     def update(self, **kwargs):
-        return self.client.request('/tags/{id}', 'PUT', argument_type=argument_types.TagsUpdateArgument, return_type=return_types.Tag, **kwargs)
-    
+        return self.client.request(HREF.TAGS_ID, 'PUT', argument_type=argument_types.TagsUpdateArgument, return_type=return_types.Tag, **kwargs)
 
 class MeNotifications(Endpoint):
     def list(self, **kwargs):
@@ -95,7 +103,7 @@ class Images(Endpoint):
 
     def iterate(self, **kwargs):
         return chain.from_iterable(self.client.iterate('/images', argument_type=argument_types.ImagesListArgument, return_type=return_types.Image, **kwargs))
-    
+
     def create(self, **kwargs):
         return self.client.request('/images', 'POST', **kwargs)
     
